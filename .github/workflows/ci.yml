@@ -1,0 +1,57 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['k8s/**', 'argocd/**', 'screenshots/**', '*.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/zenda-app
+
+jobs:
+  build-test-push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Build and test
+        run: mvn -B verify
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # GitOps: bump the image tag in Git; Argo CD detects the change and syncs.
+      - name: Update image tag in k8s manifest
+        run: |
+          sed -i "s#image: .*zenda-app:.*#image: docker.io/${IMAGE}:${GITHUB_SHA}#" k8s/deployment.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add k8s/deployment.yaml
+          git commit -m "ci: deploy image ${GITHUB_SHA::7} [skip ci]" || echo "nothing to commit"
+          git push
