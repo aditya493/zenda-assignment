@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zenda CI/CD Demo</title>
+  <style>
+    body{font-family:system-ui,sans-serif;max-width:640px;margin:4rem auto;padding:0 1rem;color:#1c2330}
+    h1{margin-bottom:.25rem} .ok{color:#0a7d33;font-weight:600}
+    pre{background:#f3f5f8;padding:1rem;border-radius:8px;overflow:auto}
+    li{margin:.3rem 0}
+  </style>
+</head>
+<body>
+  <h1>Zenda CI/CD Pipeline Demo</h1>
+  <p>Spring Boot &rarr; Docker &rarr; GitHub Actions &rarr; Kubernetes &rarr; Argo CD</p>
+  <p>Health: <span id="status">checking…</span></p>
+  <pre id="info">loading…</pre>
+  <ul>
+    <li><a href="/api/health">/api/health</a></li>
+    <li><a href="/api/info">/api/info</a> (refresh to see load balancing across pods)</li>
+  </ul>
+  <script>
+    fetch('/api/health').then(r=>r.json()).then(j=>{
+      const s=document.getElementById('status'); s.textContent=j.status; s.className='ok';});
+    fetch('/api/info').then(r=>r.json()).then(j=>{
+      document.getElementById('info').textContent=JSON.stringify(j,null,2);});
+  </script>
+</body>
+</html>
