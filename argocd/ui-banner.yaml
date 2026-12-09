@@ -1,0 +1,7 @@
+# Optional: shows a banner on the Argo CD UI. Apply with:
+#   kubectl patch cm argocd-cm -n argocd --patch-file argocd/ui-banner.yaml
+#   kubectl rollout restart deploy/argocd-server -n argocd
+data:
+  ui.bannercontent: "ZENDA - CI/CD GitOps Assignment"
+  ui.bannerpermanent: "true"
+  ui.bannerposition: "top"
