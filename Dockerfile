@@ -1,5 +1,5 @@
 # ---- Stage 1: build ----
-FROM maven:3.9-eclipse-temurin-17 AS build
+FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /workspace
 COPY pom.xml .
 RUN mvn -B -q dependency:go-offline
@@ -8,8 +8,8 @@ RUN mvn -B -q package -DskipTests \
  && java -Djarmode=layertools -jar target/*.jar extract --destination target/layers
 
 # ---- Stage 2: slim runtime ----
-FROM eclipse-temurin:17-jre-alpine
-RUN addgroup -S app && adduser -S app -G app
+FROM eclipse-temurin:17-jre-jammy
+RUN groupadd -r app && useradd -r -g app app
 WORKDIR /app
 COPY --from=build /workspace/target/layers/dependencies/ ./
 COPY --from=build /workspace/target/layers/spring-boot-loader/ ./
