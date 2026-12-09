@@ -1,0 +1,12 @@
+target/
+*.log
+logs/
+.idea/
+*.iml
+.vscode/
+.DS_Store
+.env
+*.pem
+*.key
+kubeconfig*
+application-local.properties
