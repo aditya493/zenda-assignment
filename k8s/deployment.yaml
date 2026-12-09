@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: zenda-app
-          image: docker.io/aditya493/zenda-app:latest
+          image: docker.io/aditya493/zenda-app:8fcb3e1e932dca23742bc51321216649fe802469
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
