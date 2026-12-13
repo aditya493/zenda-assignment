@@ -37,6 +37,7 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Build and push image
+        id: build
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -48,12 +49,17 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # GitOps: bump the image tag in Git; Argo CD detects the change and syncs.
-      - name: Update image tag in k8s manifest
+      # GitOps: record the immutable image digest in Git; Argo CD detects the change and syncs.
+      - name: Update image digest in kustomization
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
         run: |
-          sed -i "s#image: .*zenda-app:.*#image: docker.io/${IMAGE}:${GITHUB_SHA}#" k8s/deployment.yaml
+          test -n "${DIGEST}"
+          cd k8s
+          kustomize edit set image zenda-app=docker.io/${IMAGE}@${DIGEST}
+          cd ..
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add k8s/deployment.yaml
-          git commit -m "ci: deploy image ${GITHUB_SHA::7} [skip ci]" || echo "nothing to commit"
+          git add k8s/kustomization.yaml
+          git commit -m "ci: deploy ${GITHUB_SHA::7} (${DIGEST::19}) [skip ci]" || echo "nothing to commit"
           git push

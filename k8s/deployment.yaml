@@ -18,7 +18,7 @@ spec:
         - name: dockerhub-regcred
       containers:
         - name: zenda-app
-          image: docker.io/aditya493/zenda-app:832223168a6b7206b32cb31d6a77bcb846616e6a
+          image: zenda-app   # placeholder; real registry/digest is injected by kustomization.yaml
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080

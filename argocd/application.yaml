@@ -9,8 +9,6 @@ spec:
     repoURL: https://github.com/aditya493/zenda-assignment.git
     targetRevision: main
     path: k8s
-    directory:
-      exclude: 'kind-config.yaml'
   destination:
     server: https://kubernetes.default.svc
     namespace: zenda

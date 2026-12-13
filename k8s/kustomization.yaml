@@ -1,0 +1,13 @@
+# Single, machine-owned place that says WHICH image runs.
+# The CI pipeline rewrites the digest below after every successful build:
+#   kustomize edit set image zenda-app=docker.io/<user>/zenda-app@sha256:<digest>
+# A digest is the content hash of the image, so it can never point to different bytes.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - deployment.yaml
+  - service.yaml
+images:
+  - name: zenda-app
+    newName: docker.io/aditya493/zenda-app
+    digest: sha256:43a2312b0c4bf2e77fabf5e2ea1ebc00a2d6bbef587d7efe578c749310577990

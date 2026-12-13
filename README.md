@@ -15,7 +15,7 @@ developer ── git push ──► GitHub (main)
                    1. mvn verify  (build + unit tests)
                    2. docker build  (multi-arch amd64 + arm64)
                    3. docker push   ──► Docker Hub  aditya493/zenda-app:<git-sha>
-                   4. commit new image tag into k8s/deployment.yaml  [skip ci]
+                   4. commit new image DIGEST into k8s/kustomization.yaml  [skip ci]
                              │
                              ▼
                    Git repo (k8s/ = desired state)
@@ -41,9 +41,10 @@ a laptop works fine.
 | `pom.xml` | Maven build (Java 17) |
 | `Dockerfile`, `.dockerignore` | Multi-stage, layered, non-root runtime image |
 | `.github/workflows/ci.yml` | CI/CD pipeline (GitHub Actions) |
-| `k8s/deployment.yaml` | Deployment: 2 replicas, resource limits, readiness/liveness probes |
+| `k8s/deployment.yaml` | Deployment: 2 replicas, limits, probes. Image is a placeholder (`zenda-app`) |
+| `k8s/kustomization.yaml` | Injects the real image name + immutable `sha256` digest. **Rewritten by CI on every build** |
 | `k8s/service.yaml` | NodePort Service (80 → 8080, nodePort 30080) |
-| `k8s/kind-config.yaml` | kind cluster config (maps NodePort 30080 → `localhost:8081`) |
+| `kind/kind-config.yaml` | kind cluster config (maps NodePort 30080 → `localhost:8081`) |
 | `argocd/application.yaml` | Argo CD `Application` with automated sync (prune + selfHeal) |
 | `argocd/ui-banner.yaml` | Optional "ZENDA" banner for the Argo CD UI |
 | `screenshots/` | Labelled evidence of every step |
@@ -121,15 +122,17 @@ Its steps:
 3. Set up QEMU and Buildx, log in to Docker Hub with the secrets.
 4. Build and push `aditya493/zenda-app:<commit-sha>` and `:latest` for `linux/amd64`
    and `linux/arm64`.
-5. Update the `image:` line in `k8s/deployment.yaml` to the new commit SHA and commit it
-   back with `[skip ci]` (this prevents a build loop). This commit is the GitOps trigger.
+5. Run `kustomize edit set image` to write the pushed image's **sha256 digest** (the content
+   hash, taken from the build step's output) into `k8s/kustomization.yaml`, then commit it back
+   with `[skip ci]` (this prevents a build loop). This commit is the GitOps trigger.
+   The Deployment never contains a registry, username or tag, and a digest cannot be re-pointed.
 
 No credentials are stored in the repository. Secrets exist only in GitHub.
 
 ## Step 4 – Create the Kubernetes cluster (kind)
 
 ```bash
-kind create cluster --name zenda --config k8s/kind-config.yaml
+kind create cluster --name zenda --config kind/kind-config.yaml
 kubectl cluster-info --context kind-zenda
 kubectl get nodes
 ```
@@ -143,14 +146,13 @@ Only needed to demonstrate a plain `kubectl apply` (Argo CD does this for you in
 
 ```bash
 kubectl create namespace zenda
-kubectl apply -n zenda -f k8s/deployment.yaml
-kubectl apply -n zenda -f k8s/service.yaml
+kubectl apply -n zenda -k k8s        # -k = render with Kustomize (injects the image digest)
+kubectl kustomize k8s | grep image:  # preview the final image reference
 kubectl get pods,svc -n zenda
 ```
 
-Apply the two files separately (or `-f a.yaml,b.yaml`). Do **not** run
-`kubectl apply -f k8s/` because that folder also contains `kind-config.yaml`, which is
-not a Kubernetes resource. If you plan to use Argo CD, remove the manual deployment
+Use `-k` (Kustomize), not `-f k8s/deployment.yaml`: the Deployment alone only has a
+placeholder image. If you plan to use Argo CD, remove the manual deployment
 first with `kubectl delete ns zenda`, so Argo CD owns the resources.
 
 ## Step 5 – Install Argo CD and enable GitOps
@@ -220,7 +222,7 @@ the `pod` value alternates between the two replicas.
 
 1. Change something visible, e.g. the heading in `src/main/resources/static/index.html`.
 2. `git commit` and `git push`.
-3. GitHub Actions builds the image and commits the new tag to `k8s/deployment.yaml`.
+3. GitHub Actions builds the image and commits the new digest to `k8s/kustomization.yaml`.
 4. Argo CD detects the commit (within ~3 min), syncs, and performs a rolling update:
    `kubectl get pods -n zenda -w`.
 5. Hard-refresh the browser to see the change. Run `git pull --rebase` locally
@@ -240,7 +242,7 @@ kubectl get pods -n zenda -w        # Argo CD restores 2 replicas
 | Actions fails at *Build and push image* with `no match for platform in manifest` | The base image has no arm64 variant. Use a multi-arch base such as `eclipse-temurin:17-jre-jammy` (already done) |
 | Actions fails at Docker login | `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` missing, or created as Variables instead of Secrets |
 | Pods `ImagePullBackOff` | Image not pushed yet, or the Docker Hub repo is private. Make it public or add an image pull secret |
-| `localhost:8081` refuses connection | Cluster was created without `k8s/kind-config.yaml`. Recreate with `kind delete cluster --name zenda` and step 4 |
+| `localhost:8081` refuses connection | Cluster was created without `kind/kind-config.yaml`. Recreate with `kind delete cluster --name zenda` and step 4 |
 | Argo CD shows *OutOfSync* | Wait for the poll (~3 min) or click **Refresh**. Check `repoURL` and the branch name |
 | Argo CD UI not reachable | The `port-forward` command stopped; restart it |
 | `kubectl: command not found` | `export PATH=/opt/homebrew/bin:$PATH` |
