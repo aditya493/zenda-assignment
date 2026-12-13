@@ -14,6 +14,8 @@ spec:
       labels:
         app: zenda-app
     spec:
+      imagePullSecrets:
+        - name: dockerhub-regcred
       containers:
         - name: zenda-app
           image: docker.io/aditya493/zenda-app:1672a0879ba4b3a7863b87e392fe5ae5cc501887
