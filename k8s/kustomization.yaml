@@ -5,9 +5,9 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - deployment.yaml
-  - service.yaml
+- deployment.yaml
+- service.yaml
 images:
-  - name: zenda-app
-    newName: docker.io/aditya493/zenda-app
-    digest: sha256:43a2312b0c4bf2e77fabf5e2ea1ebc00a2d6bbef587d7efe578c749310577990
+- digest: sha256:fc1db00847dfb34cdbc961ca9d3db2c05c6c91e79120b0de604fa853cbadeb22
+  name: zenda-app
+  newName: docker.io/aditya493/zenda-app
