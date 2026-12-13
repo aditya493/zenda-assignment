@@ -18,7 +18,7 @@ spec:
         - name: dockerhub-regcred
       containers:
         - name: zenda-app
-          image: docker.io/aditya493/zenda-app:1672a0879ba4b3a7863b87e392fe5ae5cc501887
+          image: docker.io/aditya493/zenda-app:832223168a6b7206b32cb31d6a77bcb846616e6a
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
