@@ -8,6 +8,6 @@ resources:
 - deployment.yaml
 - service.yaml
 images:
-- digest: sha256:fc1db00847dfb34cdbc961ca9d3db2c05c6c91e79120b0de604fa853cbadeb22
+- digest: sha256:f559dbe4ac09b63d55f6ab859359a295b271e80d351ca5e06bf0a076cc35e368
   name: zenda-app
   newName: docker.io/aditya493/zenda-app
